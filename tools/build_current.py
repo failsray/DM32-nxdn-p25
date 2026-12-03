@@ -403,8 +403,9 @@ def main():
 	run('make', '-j%d' % args.jobs, 'BOARD=dm32', 'CROSS=' + args.cross, 'GITVERSION=' + version,
 	    'GITDIRTY=', 'RFOUNDRY_GIT_TIME=' + git_time, 'RFOUNDRY_PRESET=' + preset, *variant, *bench_options,
 	    *(f'CONFIG_{name}={value}' for name, value in options.items()), *dstar_options,
-	    # 中文开关：编入中文（CONFIG_LANG_ZH），开机默认中文（CONFIG_LANG_DEFAULT_ZH）
-	    'CONFIG_LANG_ZH=y', 'CONFIG_LANG_DEFAULT_ZH=y', 'all', 'stack-check', cwd=tree)
+	    # 中文开关：编入中文（CONFIG_LANG_ZH），开机默认中文（CONFIG_LANG_DEFAULT_ZH）；
+	    # 西班牙语关闭（CONFIG_LANG_ES=n）：与群友 BG9XX 验证过的中文版一致，省约 22KB 闪存，中文与英文保留
+	    'CONFIG_LANG_ZH=y', 'CONFIG_LANG_DEFAULT_ZH=y', 'CONFIG_LANG_ES=n', 'all', 'stack-check', cwd=tree)
 
 
 if __name__ == '__main__':
