@@ -382,6 +382,8 @@ def main():
 	prepare(tree, dstar)
 	# The version is this repository's commit, the time its commit time: the patched tree is never committed
 	version = out('git', 'rev-parse', '--short=8', 'HEAD', cwd=ROOT)
+	# 中文构建：版本号加 -zh-X 后缀（-zh 中文，-X 自有变体标记，区别于官方）
+	version += '-zh-X'
 	git_time = out('git', 'log', '-1', '--format=%ct', 'HEAD', cwd=ROOT)
 	# Reserve more main RAM for the private D-STAR build while keeping the host link and APRS enabled.
 	dstar_options = ('CONFIG_NET_HTTP=n', 'CONFIG_SFR=n') if dstar or 'satellite' in args.with_modules else ()
@@ -400,7 +402,9 @@ def main():
 	options.update({name: 'y' if key in args.with_modules else 'n' for key, name in EXPERIMENTAL_MODULES.items()})
 	run('make', '-j%d' % args.jobs, 'BOARD=dm32', 'CROSS=' + args.cross, 'GITVERSION=' + version,
 	    'GITDIRTY=', 'RFOUNDRY_GIT_TIME=' + git_time, 'RFOUNDRY_PRESET=' + preset, *variant, *bench_options,
-	    *(f'CONFIG_{name}={value}' for name, value in options.items()), *dstar_options, 'all', 'stack-check', cwd=tree)
+	    *(f'CONFIG_{name}={value}' for name, value in options.items()), *dstar_options,
+	    # 中文开关：编入中文（CONFIG_LANG_ZH），开机默认中文（CONFIG_LANG_DEFAULT_ZH）
+	    'CONFIG_LANG_ZH=y', 'CONFIG_LANG_DEFAULT_ZH=y', 'all', 'stack-check', cwd=tree)
 
 
 if __name__ == '__main__':

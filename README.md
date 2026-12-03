@@ -1,3 +1,46 @@
+# DM32-nxdn-p25 中文版 — 宝锋 DM-32UV 多模固件（中文默认开启）
+
+> 这是 BG5DRT（failsray）维护的 fork 构建，基于上游 [donttellmeimcute/DM32-nxdn-p25](https://github.com/donttellmeimcute/DM32-nxdn-p25)（lyra XE1POC），底座为 [RadioFoundry](https://github.com/RadioFoundry/RadioFoundry)。**不是上游官方 release**，版本号带 `-zh-X` 后缀以作区分。
+
+## 这个 fork 改了什么
+
+- **中文界面默认开启**：固件自带中文，开机即中文，不用另外装语言包。开关是两个编译选项 `CONFIG_LANG_ZH=y` 与 `CONFIG_LANG_DEFAULT_ZH=y`，已写进本仓库的 `tools/build_current.py`，从本仓库源码可完整复现中文构建。
+- **版本号**：`<上游提交哈希>-zh-X`，例如 `1d4d279d-zh-X`（`-zh` 表示中文，`-X` 为本 fork 的变体标记）。
+- 除此之外与上游一致：DMR 二三级、P25 一期常规与集群、NXDN48/96、M17、YSF、D-STAR，详见下方上游原 README。
+
+## 复现构建
+
+按下方上游“Compilar”一节装好 C-SKY 工具链后，直接跑 `python3 tools/build_current.py`，产物即中文版，不用另加参数。
+
+## 怎么刷机
+
+1. 先用网页刷机器备份整机（备份里含校准数据，丢了无法从别台恢复）。
+2. 从本仓库 [Releases](../../releases) 下载对应版本的 `.bin`，或用网页刷机器选“用自己的固件”刷入。
+3. 电台关机，按住 **PTT + SK1** 再开机，绿灯亮即进入升级模式，按刷机器提示操作。
+4. **声码器**：本 release 的 `.bin` 不含 AMBE 声码器（见下“许可证与合规”）。刷机时刷机器会从你自己的电台里取声码器；没有声码器时 FM、AM、P25 能用，DMR 和 NXDN 没声音。
+
+## 固件体积
+
+DM-32UV 的固件空间有限，功能越多体积越大。中文版比上游同提交完整版大十几 KB（中文字符串表）：上游 `1d4d279d` 完整版 820,776 字节，群友 BG9XX 的同提交中文版 836,968 字节（大 16,192 字节），群友已实测可刷。本 fork 每版 release 会注明实测体积；如果某版体积检查不通过，不会发布。
+
+## 许可证与合规
+
+- 本项目按上游协议分发：**GPL-3.0-or-later**，其中 RadioFoundry 代码为 **MIT**；`LICENSE`、`LICENSES` 与原作者署名完整保留。
+- **不含 AMBE 声码器**：AMBE+2 是 DVSI 与宝锋的专有声码器，DVSI 公共许可证第 2.3 条要求书面许可才可向第三方分发，上游与本 fork 均不分发；声码器只在刷机时从你自己的电台提取。
+- **不加密**：本固件自带 AES-256，仅限获授权的商用系统使用；业余频段不得加密，业余业务是明语的。
+- 实验固件：请只在持有执照的频率上使用，刷前备份，风险自担。
+
+## 致谢
+
+- **lyra XE1POC**：上游 DM32-nxdn-p25 的维护者。
+- **tylerwatt12 (KD8ZMM)**：Open25-DM32 原作者。
+- **RadioFoundry Authors**：RadioFoundry 底座（MIT）。
+- 群友 BG9XX（落日）：中文开关的验证与中文版实测。
+
+---
+
+（以下为上游原 README，西班牙语 / 英语，内容不变）
+
 # DM32-nxdn-p25 — NXDN-P25-DM32 multimodo para el Baofeng DM-32UV
 
 [![Regálame un radio en Throne](https://img.shields.io/badge/Throne-Reg%C3%A1lame%20un%20radio-ff69b4?style=for-the-badge)](https://throne.com/lyraarsgoetia) [![Apóyame en Ko-fi](https://img.shields.io/badge/Ko--fi-Ap%C3%B3yame-ff5e5b?style=for-the-badge&logo=ko-fi&logoColor=white)](https://ko-fi.com/lyraarsgoetia)
