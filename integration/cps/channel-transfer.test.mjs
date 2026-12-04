@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { readFile } from "node:fs/promises";
 import { newSystem, setKind } from "../static/js/codeplug/channelmodes.js";
 import { empty, decode, encode, newChannel } from "../static/js/codeplug/model.js";
 import { CodeplugImage } from "../static/js/codeplug/image.js";
@@ -36,7 +37,10 @@ test("DM36 P25 channels survive a full backup, a zipped BIN and a programming ca
 	const fake = new FakeCpsRadio({ board: "Baofeng DM-36", base: 0x700000, end: 0xE00000, cable: true, image: CodeplugImage.blank().bytes });
 	const tr = new CpsSerial(fake.stream(), { cable: true });
 	t.after(() => tr.close());
-	await tr.identify([{ id: "dm36", name: "Baofeng DM-36", codeplug: { base: 0x700000, end: 0xE00000, names: ["Baofeng DM-36"] } }]);
+	const catalog = JSON.parse(await readFile(new URL("../data/radios.json", import.meta.url)));
+	const identified = await tr.identify(catalog.radios);
+	assert.equal(identified.radio.id, "dm36");
+	assert.equal(identified.radio.codeplug.end, 0xE00000);
 	for (const f of files) {
 		assert.equal(f.kind, "image");
 		const model = decode(f.image);
