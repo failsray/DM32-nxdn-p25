@@ -89,6 +89,20 @@ Descarga [dm32-codeplug-editor.zip](https://github.com/donttellmeimcute/DM32-nxd
 **Nivel de recepción digital.** Abre **Settings → Sound → Digital RX level → Auto level**
 para compensar voces fuertes y débiles en DMR, P25, NXDN, YSF, M17 y D-STAR. El ajuste inicial es **Off (0 dB)**.
 
+### Copiar ajustes entre dos DM-32UV
+
+Con ambos radios encendidos en modo normal, usa su cable de programación y cierra el CPS antes de abrir el puerto. El perfil incluye VOX, escaneo, tonos de teclado, temporizadores, bloqueo de transmisión y ahorro de batería. Cada equipo conserva su identidad y su calibración. Para copiar canales, contactos y zonas, usa el editor de codeplug.
+
+Desde la copia del repositorio, instala pyserial y ejecuta lo siguiente. Cambia los puertos por los de tus equipos. Descarga [rfoundry_debug.py](https://raw.githubusercontent.com/RadioFoundry/RadioFoundry/e89121e9/tools/rfoundry_debug.py) y guárdalo junto a `tools/clone_settings.py`. También puedes usar `--client-dir RUTA` si ya lo tienes en otra carpeta.
+
+```sh
+python -m pip install pyserial
+python tools/clone_settings.py export ajustes.json --port COM4
+python tools/clone_settings.py import ajustes.json --port COM5
+```
+
+La importación relee los ajustes al terminar. Si se interrumpe el cable, repite la importación para completar los valores pendientes.
+
 ## Programación con CHIRP
 
 La comunidad comparte un controlador beta para [PocketCHIRP](https://pocketchirp.com)
