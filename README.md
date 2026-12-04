@@ -83,8 +83,11 @@ Descarga [dm32-codeplug-editor.zip](https://github.com/donttellmeimcute/DM32-nxd
 - **P25 troncal.** Cada lista RX admite hasta 64 talkgroups. Los primeros 32 también se guardan en el formato compartido con otros modos.
 - **P25 en hotspot.** Si el SDR mide la portadora P25 500 Hz arriba de la frecuencia programada, selecciona `P25 TX offset` y prueba −500 Hz. El ajuste inicial es 0 Hz y solo afecta al transmisor P25.
 - **DMR.** El ajuste de canal `CRC rejects` tiene tres estados. `Unchecked` admite cabeceras de llamada de voz y entradas tardías con un CRC incorrecto.
-- **Protección de claves.** Activa `Settings → Security → Set or change CPS read PIN`. Las lecturas con ese PIN omiten las claves de tráfico y los índices Basic. Al devolver el archivo al mismo radio, el firmware conserva las claves instaladas. Guarda tu respaldo original para clonar un radio. El permiso completo de programación concedido en el equipo sigue dando acceso al respaldo completo.
+- **Protección de claves.** El PIN de lectura del CPS omite las claves de tráfico y los índices Basic. Para revisar o editar tus claves, concede acceso en `Settings → My radio → Unlock or relock programming` y vuelve a leer el radio. Al devolver un respaldo protegido al mismo equipo, el firmware conserva las claves instaladas.
 - **NRFB 01.050.** La base detecta la variante RF-B y el flasher reconoce su códec. Esta versión incorpora además las correcciones de RadioFoundry para AM en RF-B y para la ruta de audio APRS.
+
+**Nivel de recepción digital.** Abre **Settings → Sound → Digital RX level → Auto level**
+para compensar voces fuertes y débiles en DMR, P25, NXDN, YSF, M17 y D-STAR. El ajuste inicial es **Off (0 dB)**.
 
 ## Programación con CHIRP
 
