@@ -39,6 +39,7 @@ def package(out, source=URL, firmware_dir=ROOT / "dist"):
         git("apply", str(ASSETS / "m17-destinations.patch"))
         git("apply", str(ASSETS / "authorized-cps-key-read.patch"))
         git("apply", str(ASSETS / "channel-transfer.patch"))
+        git("apply", str(ASSETS / "restricted-write-baseline.patch"))
         # The pinned editor predates the DM-36. Its offline catalog drives serial identification.
         catalog_file = tree / "data/radios.json"
         catalog = json.loads(catalog_file.read_text())

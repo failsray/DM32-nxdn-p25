@@ -2,9 +2,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { empty, decode, encode, newContact, newChannel } from "../static/js/codeplug/model.js";
-import { settingsForWrite } from "../static/js/editor/files.js";
+import { settingsForWrite, isRestrictedSnapshot, writeBaseline } from "../static/js/editor/files.js";
 import { KV_ADDR } from "../static/js/codeplug/kv.js";
 import { importTable } from "../static/js/codeplug/csv.js";
+import { setKind } from "../static/js/codeplug/channelmodes.js";
 import { m17Kind } from "../static/js/codeplug/mode_m17.js";
 
 function imageWithList(n, withKey = false) {
@@ -58,6 +59,44 @@ test("a protected backup written to the unlocked radio preserves all installed A
 	const file = encode(reopened);
 	assert.equal(settingsForWrite(file.bytes, radio.bytes, reopened, { fromRadio: false, stockAes: false }), null);
 	assert.deepEqual(decode(file).keyring, decode(radio).keyring);
+});
+
+test("restricted read refreshes the radio baseline and preserves keys across successive channel writes", async () => {
+	const full = imageWithList(64, true);
+	const publicImage = imageWithList(64);
+	publicImage.bytes.set(new TextEncoder().encode("PUB1"), KV_ADDR + 12);
+	assert.equal(isRestrictedSnapshot(publicImage.bytes), true);
+	assert.equal(isRestrictedSnapshot(full.bytes), false);
+	assert.equal(isRestrictedSnapshot(new Uint8Array()), false);
+	const model = decode(publicImage);
+	const ysf = newChannel({ name: "YSF test", rxHz: 433475000, txHz: 433475000 });
+	setKind(model, ysf, 6);
+	model.channels.push(ysf);
+	const conn = { image: publicImage, imageRestricted: true };
+
+	await assert.rejects(writeBaseline(conn, async () => { throw new Error("read refused"); }), /read refused/);
+	assert.equal(conn.image, publicImage);
+	assert.equal(conn.imageRestricted, true);
+
+	let installed = full;
+	for (const name of ["First edit", "Second edit"]) {
+		model.channels[0].name = name;
+		const file = encode(model);
+		const editBase = file.clone();
+		let calls = 0;
+		const baseline = await writeBaseline(conn, async () => { calls++; return installed; }, true);
+		assert.equal(calls, 1);
+		assert.equal(conn.imageRestricted, false);
+		assert.equal(settingsForWrite(file.bytes, baseline.bytes, model, { fromRadio: true, stockAes: false }), null);
+		assert.deepEqual(decode(file).keyring, decode(full).keyring);
+		assert.equal(decode(file).channels[0].name, name);
+		assert.equal(decode(file).channels[1].kind, 6);
+		assert.deepEqual(decode(editBase).keyring, []);
+		installed = file;
+		conn.image = file;
+		model.base = editBase;
+	}
+	assert.equal(await writeBaseline(conn, () => assert.fail("ordinary cached read"), false), installed);
 });
 
 test("M17 service destinations survive CSV import and codeplug writes", () => {
