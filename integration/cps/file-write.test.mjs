@@ -124,3 +124,36 @@ test("an FM memory preserves its MDC unit ID and PTT timing through the shipped 
         assert.deepEqual([ch.aniType, ch.aniId, ch.aniSend, ch.aniDecode], [1, 0x1234, aniSend, true]);
     }
 });
+
+test("portable copies contain only selected components and leave unit-owned memory and traffic keys out", async () => {
+    const { cloneFile, readClone, readPrefs, applyPrefs } = await import("../static/js/editor/dm32clone.js");
+    const full = imageWithList(32, true);
+    full.bytes[0x10020] = 0x5A;
+    const cp = await readClone(await cloneFile(null, full));
+    assert.equal(cp.prefs, null);
+    assert.equal(cp.image.bytes[0x10020], 0xFF);
+    assert.equal(decode(cp.image).channels[0].name, "County");
+    assert.equal(decode(cp.image).keyring.length, 0);
+    const { KV_ADDR, KV_SIZE } = await import("../static/js/codeplug/kv.js");
+    const stale = imageWithList(32, true);
+    stale.bytes[KV_ADDR + KV_SIZE - 1] = 0xAB;
+    const clean = await readClone(await cloneFile(null, stale));
+    assert.equal(clean.image.bytes[KV_ADDR + KV_SIZE - 1], 0xFF);
+    full.bytes[KV_ADDR + 8] ^= 1;
+    await assert.rejects(cloneFile(null, full), /Cannot verify/);
+    const fields = ["tot_s","tot_warn_s","bcl","roger_beep","tx_inhibit","scan_resume","scan_hold_s","scan_delay_ms","scan_dwell_ms","scan_priority","beep_level","key_beep","vox_level","vox_tail_ms","rx_save","rx_save_idle_s","battery_off_s","reply_s","dual_delay_ms","vox"];
+    const view = Object.fromEntries(fields.map(k => [k, 0]));
+    Object.assign(view, { bcl: "off", scan_resume: "time", vox: "off", reply_s: "codeplug" });
+    const link = { version: async () => ({board: "Baofeng DM-32UV"}), request: async (cmd, data) => {
+        if (cmd === 9) return new Uint8Array([0,0,0,0,255,...new TextEncoder().encode(Object.entries(view).map(([k,v]) => "set."+k+"="+v).join("\n"))]);
+        assert.deepEqual([...data], [24,11,42,0]); view.beep_level = 42;
+    }};
+    const settings = await readPrefs(link);
+    settings.beep_level = 42;
+    const only = await readClone(await cloneFile(settings, null));
+    assert.equal(only.image, null);
+    await applyPrefs(link, only.prefs);
+    assert.equal(view.beep_level, 42);
+    link.version = async () => ({board: "Baofeng DM-36"});
+    await assert.rejects(applyPrefs(link, settings), /DM-32UV/);
+});
