@@ -91,6 +91,25 @@ Descarga [dm32-codeplug-editor.zip](https://github.com/donttellmeimcute/DM32-nxd
 **Nivel de recepción digital.** Abre **Settings → Sound → Digital RX level → Auto level**
 para compensar voces fuertes y débiles en DMR, P25, NXDN, YSF, M17 y D-STAR. El ajuste inicial es **Off (0 dB)**.
 
+### Tono de transmisión D-STAR y tema negro/naranja
+
+En **Settings → Talk & listen → D-STAR TX tone**, **Normal** conserva el sonido anterior,
+**Low cut** reduce los graves y **Bright** ofrece una reducción mayor para dar más presencia a la voz.
+El ajuste se guarda y se aplica desde la siguiente transmisión D-STAR. La ganancia del micrófono
+sigue controlando el nivel. Para comparar con un Icom, empieza con **Low cut** y mantén el mismo
+nivel de micrófono durante la comparación. La mejora acústica requiere una prueba con el receptor real.
+
+En **Settings → Display → Theme → Black/orange**, la pantalla usa fondo negro y texto y números
+naranja, incluidos los menús. El tema funciona con los estilos de pantalla existentes y conserva
+los colores personalizados para cuando selecciones otro tema.
+
+**English.** **Settings → Talk & listen → D-STAR TX tone** offers **Normal** (the existing sound),
+**Low cut**, and **Bright**. The two new presets reduce bass before the D-STAR encoder; microphone
+gain still controls level. The setting is saved and takes effect on the next transmission. Start
+with **Low cut** and compare on the receiving Icom at the same microphone gain. Actual sound quality
+still needs an on-radio comparison. Select **Settings → Display → Theme → Black/orange** for orange
+text and numbers on a black background across Home and the menus.
+
 ### Copiar ajustes entre dos DM-32UV
 
 Con ambos radios encendidos en modo normal, usa su cable de programación y cierra el CPS antes de abrir el puerto. El perfil incluye VOX, escaneo, tonos de teclado, temporizadores, bloqueo de transmisión y ahorro de batería. Cada equipo conserva su identidad y su calibración. Para copiar canales, contactos y zonas, usa el editor de codeplug.
