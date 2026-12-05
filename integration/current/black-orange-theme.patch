@@ -416,10 +416,20 @@ index b1d3a1f..f0197d0 100644
  	bool light_bg = ((ui_col.bg >> 5) & 0x3Fu) > 0x20u;
  	return light_bg ? light[sys] : dark[sys];
 diff --git a/core/ui/ui_menus.c b/core/ui/ui_menus.c
-index 9696201..acee966 100644
+index 9696201..7b79525 100644
 --- a/core/ui/ui_menus.c
 +++ b/core/ui/ui_menus.c
-@@ -8753,7 +8753,8 @@ static const int16_t v_style[] = { UI_STYLE_PINK, UI_STYLE_RADIOFOUNDRY, UI_STYL
+@@ -6492,7 +6492,8 @@ static void trim_draw(void)
+ 	const font_t *big = L->large, *unit = L->medium;
+ 	int nw = gfx_text_width(big, buf), uw = gfx_text_width(unit, " ppm");
+ 	int x = (w - nw - uw) / 2;
+-	gfx_text(big, x, y, buf, trim_typing ? ui_col.focus : ui_col.fg);
++	color_t ink = trim_typing && ui_theme_get() != UI_THEME_BLACK_ORANGE ? ui_col.focus : ui_col.fg;
++	gfx_text(big, x, y, buf, ink);
+ 	gfx_text(unit, x + nw, y + big->h - unit->h, " ppm", ui_col.dim);
+ 	y += big->h + (roomy ? 6 : 3);
+ 
+@@ -8753,7 +8754,8 @@ static const int16_t v_style[] = { UI_STYLE_PINK, UI_STYLE_RADIOFOUNDRY, UI_STYL
  static const tr_id_t n_style[] = { TRN(SET_VALUE_ACCENT_PINK, "Pink"), TRX(SET_VALUE_STYLE_CLASSIC, "RadioFoundry"),
  	TRN(SET_VALUE_STYLE_CENTERED, "Centered Home"), TRX(SET_VALUE_STYLE_FACTORY, "Factory Classic") };
  #endif
@@ -429,7 +439,7 @@ index 9696201..acee966 100644
  static const tr_id_t n_theme[] = {
  #if CONFIG_UI_KAWAII
  	TRN(SET_VALUE_ACCENT_PINK, "Pink"),
-@@ -8761,7 +8762,8 @@ static const tr_id_t n_theme[] = {
+@@ -8761,7 +8763,8 @@ static const tr_id_t n_theme[] = {
  	TRN(SET_VALUE_THEME_DARK, "Dark"),
  #endif
  	TRN(SET_VALUE_THEME_LIGHT, "Light"),
@@ -439,7 +449,7 @@ index 9696201..acee966 100644
  static const int16_t v_accent[] = { UI_ACCENT_DEFAULT, UI_ACCENT_RED, UI_ACCENT_ORANGE, UI_ACCENT_YELLOW, UI_ACCENT_TEAL,
  				     UI_ACCENT_BLUE, UI_ACCENT_PURPLE, UI_ACCENT_PINK };
  static const tr_id_t n_accent[] = { TRN(VALUE_DEFAULT, "Default"), TRN(SET_VALUE_ACCENT_RED, "Red"),
-@@ -9582,6 +9584,8 @@ static const char *set_why_not(const set_item_t *s)
+@@ -9582,6 +9585,8 @@ static const char *set_why_not(const set_item_t *s)
  	case UI_SET_STRIP:
  		if (board.display != NULL && board.display->bpp == 1)
  			return TR(SET_WHY_COLOR_SCREENS_ONLY, "Colors are for color screens");
@@ -449,7 +459,7 @@ index 9696201..acee966 100644
  		    ui_svc_setting_get(UI_SET_THEME) == UI_THEME_NIGHT)
  			return TR(SET_WHY_NIGHT_RED_ONLY, "Night theme: red only");
 diff --git a/core/ui/ui_screens.c b/core/ui/ui_screens.c
-index 85b4866..00f5dca 100644
+index 85b4866..c7527e0 100644
 --- a/core/ui/ui_screens.c
 +++ b/core/ui/ui_screens.c
 @@ -74,7 +74,8 @@ void ui_home_name_first_set(bool on)
@@ -484,12 +494,22 @@ index 85b4866..00f5dca 100644
 +		ui_col.line = RGB565(128, 64, 16);
 +		ui_col.idle = ui_col.focus = RGB565(64, 24, 0);
 +		ui_col.hint_bg = ui_col.bg;
-+		ui_col.pill_fg = ui_col.fg;
++		ui_col.pill_fg = ui_col.bg; // active pills and dual-watch tags have an orange fill
 +	}
  #if CONFIG_UI_KAWAII
  	if (kawaii() && ui_theme != 2) {
  		ui_col.bg = ROSE_PAPER;
-@@ -694,7 +708,7 @@ static int draw_top_as(const radio_view_t *v, radio_state_t st, const ui_state_t
+@@ -673,7 +687,8 @@ static int draw_top_as(const radio_view_t *v, radio_state_t st, const ui_state_t
+ 	bool merged = titled && gfx_height() < UI_TALL_PX;
+ 	bool scan_pill = !titled && s->scanning && s->home_no_scan_number && st == RS_IDLE && !v->monitor;
+ 	const char *word = scan_pill ? TR(TOP_CHIP_SCAN, "SCAN") : TR(TOP_STATE_IDLE, "IDLE");
+-	color_t pbg = ui_col.idle, pfg = ui_theme == UI_THEME_NIGHT ? ui_col.fg : ui_col.pill_fg;
++	bool warm = ui_theme == UI_THEME_NIGHT || ui_theme == UI_THEME_BLACK_ORANGE;
++	color_t pbg = ui_col.idle, pfg = warm ? ui_col.fg : ui_col.pill_fg;
+ 	// FM with the monitor holding the squelch open shows RX, as the green LED does (radio_sm.c outputs()); MON stays
+ 	// beside the mode
+ 	if (st == RS_IDLE && v->monitor && v->ch.mode != RADIO_MODE_DMR)
+@@ -694,7 +709,7 @@ static int draw_top_as(const radio_view_t *v, radio_state_t st, const ui_state_t
  		pfg = ui_col.pill_dark_fg;
  	// A filled strip (Settings > Display) draws on its own background in black, warnings in a dark shade that reads on
  	// it (accent_apply); the idle pill turns inverse on it, RX / TX / NO TX keep their colors and words (P5)
@@ -498,7 +518,7 @@ index 85b4866..00f5dca 100644
  	color_t sbg = filled ? ui_col.strip_bg : ui_col.bg, sfg = filled ? ui_col.pill_dark_fg : ui_col.fg;
  	color_t swarn = filled ? ui_col.strip_warn : ui_col.warn;
  	if (filled && st == RS_IDLE) {
-@@ -4268,7 +4282,7 @@ static void draw_home(const radio_view_t *v, const ui_state_t *s)
+@@ -4268,7 +4283,7 @@ static void draw_home(const radio_view_t *v, const ui_state_t *s)
  void ui_draw_home(const radio_view_t *v, const ui_state_t *s)
  {
  	uint8_t a = s->home_text_color;
@@ -507,6 +527,44 @@ index 85b4866..00f5dca 100644
  	    a == UI_ACCENT_DEFAULT || a >= UI_ACCENT_COUNT) {
  		draw_home(v, s);
  		return;
+@@ -5581,15 +5596,18 @@ void ui_draw_emergency(const radio_view_t *v, const ui_state_t *s, uint32_t id,
+ 	int w = gfx_width();
+ 	char buf[32];
+ 	sbuf_t b;
+-	gfx_clear(gfx_bpp() == 1 ? ui_col.bg : ui_col.tx);
++	bool mono = gfx_bpp() == 1;
++	color_t bg = mono || ui_theme == UI_THEME_BLACK_ORANGE ? ui_col.bg : ui_col.tx;
++	color_t fg = bg == ui_col.fg ? ui_col.bg : ui_col.fg;
++	gfx_clear(bg);
+ 	int y = ui_draw_top(v, s, TR(TITLE_EMERGENCY, "Emergency"), NULL) + 2;
+ 	const char *word = TR(EMERG_STATE_EMERGENCY, "EMERGENCY");
+ 	const font_t *big = gfx_text_width(L->large, word) <= w ? L->large : L->medium;
+-	if (gfx_bpp() == 1) {
++	if (mono) {
+ 		gfx_fill(0, y, w, big->h, ui_col.fg);
+ 		gfx_text(big, (w - gfx_text_width(big, word)) / 2, y, word, ui_col.bg);
+ 	} else {
+-		gfx_text(big, (w - gfx_text_width(big, word)) / 2, y, word, ui_col.fg);
++		gfx_text(big, (w - gfx_text_width(big, word)) / 2, y, word, fg);
+ 	}
+ 	y += big->h + 2;
+ 	sb_init(&b, buf, sizeof buf);
+@@ -5599,13 +5617,13 @@ void ui_draw_emergency(const radio_view_t *v, const ui_state_t *s, uint32_t id,
+ 		sb_u32(&b, id, 1);
+ 	char fit[40];
+ 	gfx_text_fit(L->medium, buf, w, fit, sizeof fit);
+-	gfx_text(L->medium, (w - gfx_text_width(L->medium, fit)) / 2, y, fit, ui_col.fg);
++	gfx_text(L->medium, (w - gfx_text_width(L->medium, fit)) / 2, y, fit, fg);
+ 	y += L->medium->h;
+ 	if (name != NULL && name[0] && y + L->small->h <= L->hint_y) {
+ 		sb_init(&b, buf, sizeof buf);
+ 		sb_str(&b, "ID ");
+ 		sb_u32(&b, id, 1);
+-		gfx_text(L->small, (w - gfx_text_width(L->small, buf)) / 2, y, buf, ui_col.fg);
++		gfx_text(L->small, (w - gfx_text_width(L->small, buf)) / 2, y, buf, fg);
+ 	}
+ 	ui_draw_hint(s->toast != NULL ? s->toast : TR(EMERG_HINT, "OK acknowledge  Back hide"), s->toast != NULL);
+ }
 diff --git a/core/ui/ui_screens.h b/core/ui/ui_screens.h
 index 20650d8..9c588b7 100644
 --- a/core/ui/ui_screens.h
@@ -553,10 +611,10 @@ index b686f3e..90d317e 100644
  | talk permit style | The appended `rs_permit_style` byte lets the owner pick a chirp or three beeps across modes. Zero keeps each mode's original behavior. The existing flags still store talk-permit enable and FM roger beep. |
  | visual style | Page 1: `classic_style` uses the first byte reserved after the VFO digital settings. Zero uses the build's default style. One uses RadioFoundry styling and boot artwork. Two uses the centered Home layout with RadioFoundry boot artwork. The appended byte `home_name_first` is 1 for a larger channel name on Pink Home, 0 for the default frequency emphasis. Older records read 0. |
 diff --git a/docs/spec/ui.md b/docs/spec/ui.md
-index 6d5b343..f8dd81c 100644
+index 6d5b343..bd18594 100644
 --- a/docs/spec/ui.md
 +++ b/docs/spec/ui.md
-@@ -90,6 +90,12 @@ Text is shortened with a middle ellipsis only as a last resort (P5 allows it for
+@@ -90,6 +90,13 @@ Text is shortened with a middle ellipsis only as a last resort (P5 allows it for
    DMR privacy. The transmit frequency appears for FM and in the VFO.
  
  On builds with the Pink artwork, Settings > Display > Visual style also offers RadioFoundry and Centered Home.
@@ -566,10 +624,11 @@ index 6d5b343..f8dd81c 100644
 +bar; those settings are dimmed without changing their saved values. Pink artwork is bypassed while this theme is
 +selected; the centered and Factory Classic layouts keep their geometry. Selecting another theme restores the
 +chosen visual style and colors. The Night theme remains red.
++Emergency alerts keep the black background and orange text; the emergency label, caller and alarm remain present.
  Centered Home uses the standard boot artwork and themes. On large color panels, it centers the zone, channel and
  talk target where they fit, gives the status strip more height, and draws a thicker highlight divider. Its larger
  battery and signal icons give way when unread or lock indicators need space. The Zone name on Home setting applies
-@@ -722,7 +728,7 @@ HIL: `tests/hil/test_ui.py` (`tests/hil/README.md`) replays the main sequences o
+@@ -722,7 +729,7 @@ HIL: `tests/hil/test_ui.py` (`tests/hil/README.md`) replays the main sequences o
  - Freq trim (Advanced, the last row: Up from the top) is shown only on a radio whose board has `hal_radio_t.ref_trim`
    (`UI_FEAT_REF_TRIM`). The row shows the trim in ppm and opens the Freq Trim page (`freq-trim`, section 2).
  - Voice prompts are dimmed ("Voice prompts aren't built yet: no recorded speech").
@@ -592,7 +651,7 @@ index dd02795..558cfcc 100644
  | Filled status bar | On, Off | On | Fills the top status line with the highlight color (light gray with Default, white in the high-contrast theme) and draws its text black. Not on radios with a monochrome screen | Works |
  | Visual style | Pink, RadioFoundry, Centered Home | Pink | Available on supported large color screens. Centered Home uses the existing themes and emphasizes the channel and talk target | Works |
 diff --git a/tests/host/gfxTest.c b/tests/host/gfxTest.c
-index dc811c6..bb561ee 100644
+index dc811c6..e72dd51 100644
 --- a/tests/host/gfxTest.c
 +++ b/tests/host/gfxTest.c
 @@ -1,5 +1,6 @@
@@ -602,7 +661,7 @@ index dc811c6..bb561ee 100644
  // UI drawing on the host: text helpers, row-change flushing, and Home / quick settings rendered at each display
  // class (160x120 and 160x128 color, 128x64 mono, 240x320 layout only), written to out/*.ppm for a look. The 16-color
  // frame buffer (bpp 4: palette, reuse, nearest color, captures) and anti-aliased text.
-@@ -385,6 +386,41 @@ static void test_hc_strip_white(void)
+@@ -385,6 +386,43 @@ static void test_hc_strip_white(void)
  	CHECK(ui_col.strip_bg == RGB565(216, 216, 216));
  }
  
@@ -634,6 +693,8 @@ index dc811c6..bb561ee 100644
 +		}
 +	CHECK(orange_pixels > 100 && blue_pixels == 0);
 +	save("160x120_black_orange");
++	ui_draw_emergency(&v, &st, 9991234, "Local operator");
++	CHECK(gfx_get_pixel(0, ui_layout.strip_h + 1) == 0);
 +	ui_theme_set(UI_THEME_DARK);
 +	CHECK(ui_col.strip_bg == RGB565(104, 176, 255));
 +	ui_accent_set(UI_ACCENT_DEFAULT);
@@ -644,7 +705,7 @@ index dc811c6..bb561ee 100644
  static void test_big_text(void)
  {
  	hal_display_t d = disp;
-@@ -730,6 +766,7 @@ int main(void)
+@@ -730,6 +768,7 @@ int main(void)
  	test_idle_pill_contrast();
  	test_big_text();
  	test_hc_strip_white();
@@ -761,19 +822,29 @@ index cf79a8b..def9f33 100644
  int sim_theme_find(const char *name);
  // A highlight color by its gallery name (red, light_blue, ...; color: in a script): UI_ACCENT_*, or -1
 diff --git a/tests/host/uiFlowTest.c b/tests/host/uiFlowTest.c
-index 21af329..e35d021 100644
+index 21af329..35e3b0a 100644
 --- a/tests/host/uiFlowTest.c
 +++ b/tests/host/uiFlowTest.c
-@@ -2525,6 +2525,49 @@ static int check_name_is_id(void)
+@@ -2525,6 +2525,74 @@ static int check_name_is_id(void)
  	return bad;
  }
  
 +#if CONFIG_UI_COLOR
 +static void black_orange_checks(void)
 +{
-+	static const char *const sizes[] = { "160x128", "240x320", "240x320i10x5" };
++	static const char *const sizes[] = { "160x120", "160x128", "240x320", "240x320i10x5" };
++	static const char *const active[] = {
++		"quick 7 ctx 3 5 ok wait:3000 pttdown expect:shows=TX expect:shows=A",
++		"receivers:2 quick 7 ctx 3 5 ok wait:3000 ctx 1 wait:500 rxa:9991234,3100,g wait:1000 "
++		"pttdown expect:shows=TX expect:shows=B",
++		"emergency:9991234 expect:shows=EMERGENCY expect:shows=9991234",
++	};
++	unsigned styles = 1;
++#if CONFIG_UI_KAWAII
++	styles = UI_STYLE_COUNT;
++#endif
 +	for (unsigned i = 0; i < sizeof sizes / sizeof sizes[0]; i++) {
-+		char err[256] = "", issues[1][160];
++		char err[256] = "", issues[1][160] = {{0}};
 +		sim_reset(sim_geom_find(sizes[i]), SIM_MAP_K);
 +		if (!sim_run("color:light_blue ok 7 2 down down ok ok ok ok expect:shows=Black/orange "
 +			"long:back reboot expect:screen=home", err, sizeof err) ||
@@ -806,6 +877,21 @@ index 21af329..e35d021 100644
 +		    ui_svc_setting_get(UI_SET_ACCENT) != UI_ACCENT_BLUE) {
 +			printf("FAIL Black/orange switch back [%s]: %s\n", sizes[i], err); fails++;
 +		}
++		// Filled TX tags and pills must contrast with their labels. Emergency keeps orange text on black.
++		for (unsigned style = 0; style < styles; style++)
++			for (unsigned scene = 0; scene < sizeof active / sizeof active[0]; scene++) {
++				issues[0][0] = '\0';
++				sim_reset(sim_geom_find(sizes[i]), SIM_MAP_K);
++#if CONFIG_UI_KAWAII
++				ui_svc_setting_set(UI_SET_CLASSIC_STYLE, style);
++				ui_apply_setting(UI_SET_CLASSIC_STYLE, style);
++#endif
++				if (!sim_run("theme:black_orange", err, sizeof err) ||
++				    !sim_run(active[scene], err, sizeof err) || sim_layout_issues(issues, 1)) {
++					printf("FAIL Black/orange active scene %u style %u [%s]: %s %s\n",
++					       scene, style, sizes[i], err, issues[0]); fails++;
++				}
++			}
 +		printf("# Black/orange selection, reboot, palettes and layouts checked [%s]\n", sizes[i]);
 +	}
 +}
@@ -814,7 +900,7 @@ index 21af329..e35d021 100644
  #if CONFIG_UI_KAWAII && CONFIG_UI_COLOR
  static void home_name_layout_checks(void)
  {
-@@ -2979,9 +3022,13 @@ static void hotspot_m17_style_checks(void)
+@@ -2979,9 +3047,13 @@ static void hotspot_m17_style_checks(void)
  int main(int argc, char **argv)
  {
      (void)argc; (void)argv;
@@ -828,7 +914,7 @@ index 21af329..e35d021 100644
  	factory_classic_checks();
  	factory_menu_icon_checks();
  	factory_digital_checks();
-@@ -2992,6 +3039,9 @@ int main(int argc, char **argv)
+@@ -2992,6 +3064,9 @@ int main(int argc, char **argv)
  #endif
  	return fails != 0;
      }
