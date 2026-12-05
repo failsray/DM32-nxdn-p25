@@ -238,8 +238,7 @@ enlazada. Para cambiarla, selecciona **Conectar por ID**, teclea los cinco dígi
 solicita cerrar el enlace. Espera el estado que confirma el nodo antes de hablar con PTT.
 
 Para un hotspot WPSD o Pi-Star con YSFGateway, usa las frecuencias del hotspot, el indicativo YSF del radio y
-la configuración de desviación y DG-ID que espera el hotspot. Para un gateway convencional, prueba **YSF Wide**
-y **DG-ID 00**. Para enlazar un repetidor de la red Yaesu, el nodo local tiene que ofrecer WIRES-X por radio.
+el modo **YSF DN**, destino **ALL** y **DG-ID 00** para la primera prueba. En un canal guardado, ajusta **Desviación baja** según MMDVMHost. Usa **Off** si el hotspot tiene <code>LowDeviation=0</code> y **On** si tiene <code>LowDeviation=1</code>. El VFO usa desviación normal. Para enlazar un repetidor de la red Yaesu, el nodo local tiene que ofrecer WIRES-X por radio.
 Consulta el ID de cinco dígitos en la lista del gateway o de la red que estés usando. Esta implementación cubre
 detección, conexión directa y desconexión. La interoperabilidad por RF queda pendiente de prueba con radio físico.
 
