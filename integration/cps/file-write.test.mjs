@@ -114,3 +114,13 @@ test("M17 service destinations survive CSV import and codeplug writes", () => {
 	m17Kind.settings.validate({ src: "#PARROT" }, report);
 	assert.deepEqual(warnings, ["dest", "src"]);
 });
+
+test("an FM memory preserves its MDC unit ID and PTT timing through the shipped editor", () => {
+    for (const aniSend of [0, 1, 2, 3]) {
+        const model = empty();
+        model.channels.push(newChannel({ name: "FM", mode: "fm", rxHz: 145500000, txHz: 145500000,
+            aniType: 1, aniId: 0x1234, aniSend, aniDecode: true }));
+        const [ch] = decode(encode(model)).channels;
+        assert.deepEqual([ch.aniType, ch.aniId, ch.aniSend, ch.aniDecode], [1, 0x1234, aniSend, true]);
+    }
+});
