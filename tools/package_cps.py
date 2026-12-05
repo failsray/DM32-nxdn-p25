@@ -42,6 +42,7 @@ def package(out, source=URL, firmware_dir=ROOT / "dist"):
         git("apply", str(ASSETS / "restricted-write-baseline.patch"))
         git("apply", str(ASSETS / "fm-mdc-editor.patch"))
         git("apply", str(ASSETS / "portable-clone.patch"))
+        git("apply", str(ASSETS / "ysf-auto-deviation.patch"))
         # The pinned editor predates the DM-36. Its offline catalog drives serial identification.
         catalog_file = tree / "data/radios.json"
         catalog = json.loads(catalog_file.read_text())
@@ -71,7 +72,9 @@ def package(out, source=URL, firmware_dir=ROOT / "dist"):
         write_test.write_bytes((ASSETS / "file-write.test.mjs").read_bytes())
         transfer_test = tree / "tests/channel-transfer.test.mjs"
         transfer_test.write_bytes((ASSETS / transfer_test.name).read_bytes())
-        subprocess.run(["node", "--test", str(test_path), str(write_test), str(transfer_test),
+        ysf_test = tree / "tests/ysf-deviation.test.mjs"
+        ysf_test.write_bytes((ROOT / "build/current/site/tests" / ysf_test.name).read_bytes())
+        subprocess.run(["node", "--test", str(test_path), str(write_test), str(transfer_test), str(ysf_test),
                         str(tree / "generator/optional-read-pin.test.mjs")], check=True)
         paths = ["LICENSE", "NOTICE", "codeplug/index.html", "en/codeplug/index.html", "manifest.webmanifest"]
         for directory in ("static", "data"):

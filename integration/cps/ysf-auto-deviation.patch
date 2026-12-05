@@ -1,0 +1,98 @@
+diff --git a/static/js/codeplug/csv.js b/static/js/codeplug/csv.js
+index 25788b7..b8ca944 100644
+--- a/static/js/codeplug/csv.js
++++ b/static/js/codeplug/csv.js
+@@ -16,6 +16,8 @@ import { KINDS, kindName } from "./modes.js?v=d0af9dc2fd";
+ import { destinationOk } from "./mode_m17.js?v=e54b64a875";
+ import { SCRAMBLER_KIND } from "./mode_nxdn.js";
+ 
++import { isNarrow, setYsfParam } from "./mode_ysf.js";
++
+ // --- RFC 4180 ---
+ 
+ // Rows of fields. The delimiter is the first of , ; or tab found outside quotes in the first line (Excel writes ;
+@@ -378,15 +380,14 @@ const ysfDtCol = () => ysfCol("YSF DT", "dt", ["YSF Data Type", "Data Type"], (p
+ 	const v = s.toLowerCase();
+ 	const n = v in DT_WORDS ? DT_WORDS[v] : /^\d+$/.test(v) ? Number(v) : NaN;
+ 	if (!Number.isInteger(n) || n < 0 || n > 3) throw new Bad("bad_value", { value: s, allowed: "V/D-1, Data FR, DN, VW" });
+-	r.params = { ...r.params, dt: n };
++	r.params = setYsfParam(r.params, "dt", n);
+ });
+ 
+-// Wide or narrow deviation
+-const ysfDevCol = () => ysfCol("Deviation", "narrow", ["YSF Deviation"], (p) => (p.narrow ? "Narrow" : "Wide"), (r, s) => {
++// Keep accepting legacy CSV deviation values. The YSF data type determines the effective value.
++const ysfDevCol = () => ysfCol("Deviation", "narrow", ["YSF Deviation"], (p) => (isNarrow(p.dt) ? "Narrow" : "Wide"), (r, s) => {
+ 	if (s === "") return;
+ 	const v = s.toLowerCase();
+ 	if (v !== "wide" && v !== "narrow") throw new Bad("bad_value", { value: s, allowed: "Wide, Narrow" });
+-	r.params = { ...r.params, narrow: v === "narrow" };
+ });
+ 
+ // A DG-ID, 0-127. A blank TX DG-ID sends the RX DG-ID
+diff --git a/static/js/codeplug/mode_ysf.js b/static/js/codeplug/mode_ysf.js
+index 0770006..8c55981 100644
+--- a/static/js/codeplug/mode_ysf.js
++++ b/static/js/codeplug/mode_ysf.js
+@@ -30,15 +30,23 @@ function packCall(v, off, s) {
+ 
+ // --- Conventional channel (2) ---
+ 
++export const isNarrow = (dt) => dt !== DT_VW;
++
++export function setYsfParam(params, key, value) {
++	const next = { ...params, [key]: value };
++	next.narrow = isNarrow(next.dt);
++	return next;
++}
++
+ export function decodeConv(b) {
+-	const f = b?.length ? b[0] : NARROW;
++	const f = u8(b, 0);
+ 	let rx = u8(b, 1);
+ 	if (rx > DGID_MAX) rx = 0;
+ 	const t = u8(b, 2);
+ 	const dt = f & DT_MASK;
+ 	return {
+ 		dt,
+-		narrow: (f & NARROW) !== 0,
++		narrow: isNarrow(dt),
+ 		rxDgid: rx,
+ 		txDgid: (t & TX_DGID_SET) !== 0 ? t & DGID_MAX : rx,
+ 		// a destination of all spaces or all zeros reads as ALL
+@@ -49,7 +57,8 @@ export function decodeConv(b) {
+ export function encodeConv(p, prev = null) {
+ 	const v = grow(prev, 13);
+ 	const rx = p.rxDgid >= 0 && p.rxDgid <= DGID_MAX ? p.rxDgid : 0;
+-	v[0] = (v[0] & ~7) | (p.dt & DT_MASK) | (p.narrow ? NARROW : 0);
++	const dt = p.dt & DT_MASK;
++	v[0] = (v[0] & ~7) | dt | (isNarrow(dt) ? NARROW : 0);
+ 	v[1] = rx;
+ 	v[2] = p.txDgid === rx ? 0 : TX_DGID_SET | (p.txDgid & DGID_MAX);
+ 	packCall(v, 3, !p.dest || p.dest === DEST_ALL ? DEST_ALL : p.dest);
+@@ -82,11 +91,11 @@ export const ysfKind = {
+ 	recordFields: [],
+ 	flags: {},
+ 	newParams: () => ({ dt: DT_VD1, narrow: true, rxDgid: 0, txDgid: 0, dest: DEST_ALL }),
++	setParam: setYsfParam,
+ 	decode: decodeConv,
+ 	encode: encodeConv,
+ 	fields: () => [
+ 		{ key: "dt", label: "editor.ysf.dt", type: "select", options: () => [[DT_VD1, "editor.ysf.dt_vd1"], [DT_DATA_FR, "editor.ysf.dt_data"], [DT_VD2, "editor.ysf.dt_dn"], [DT_VW, "editor.ysf.dt_vw"]] },
+-		{ key: "narrow", label: "editor.ysf.dev", type: "select", options: () => [[false, "editor.ysf.dev_wide"], [true, "editor.ysf.dev_narrow"]] },
+ 		dgidField("rxDgid", "editor.ysf.rx_dgid", { help: "editor.ysf.dgid_any" }),
+ 		// blank: the RX DG-ID
+ 		dgidField("txDgid", "editor.ysf.tx_dgid", { blank: (p) => p.rxDgid }),
+diff --git a/static/js/editor/views.js b/static/js/editor/views.js
+index c6d713f..71b09f6 100644
+--- a/static/js/editor/views.js
++++ b/static/js/editor/views.js
+@@ -381,7 +381,7 @@ export function channelForm(m, t, { features = null } = {}) {
+ 	const kindFields = [];
+ 	for (const k of kinds) {
+ 		const mod = k.module, on = (r) => r.kind === k.id;
+-		const holder = { on, get: (r) => r.params, put: (r, key, v) => (r.params = { ...r.params, [key]: v }) };
++		const holder = { on, get: (r) => r.params, put: (r, key, v) => (r.params = mod.setParam ? mod.setParam(r.params, key, v) : { ...r.params, [key]: v }) };
+ 		if (mod.systemType) kindFields.push({ ...sel("system", "editor.modes.system", (r) => systemOptions(m, t, mod.systemType, r.system)), key: `k${k.id}.system`, get: (r) => r.system, set: (r, v) => on(r) && (r.system = v), show: on });
+ 		for (const flag of Object.keys(mod.flags ?? {})) kindFields.push({ ...chk(`k${k.id}.${flag}`, `editor.modes.flag.${flag}`), get: (r) => r[flag], set: (r, v) => on(r) && (r[flag] = !!v), show: on });
+ 		if (mod.fallback) {
