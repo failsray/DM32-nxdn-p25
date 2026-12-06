@@ -4,6 +4,11 @@
 
 En las dos configuraciones RF del DM-32UV, la ruta de barrido usa la
 sintonía del FD6818 y lee RSSI del registro 0x67 después de cada cambio.
+En FM comercial cambia al estado y al audio del receptor de radiodifusión.
+**All RX bands** incluye la tabla RX activa completa, de **16 a 1120 MHz**
+con **RX past bands** activado. La extensión superior a 740 MHz continúa
+sin mediciones de sensibilidad o enganche. El escaneo VFO también usa
+todas las bandas RX y no requiere habilitar Monitor Scan.
 No se ha identificado un contador de frecuencia de banda ancha en esa ruta.
 Los intervalos quedan sujetos al enganche del PLL, la cuadrícula elegida y
 el tiempo necesario para recibir tramas válidas de cada modo. Un pico de
