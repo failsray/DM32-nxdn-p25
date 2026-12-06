@@ -1,4 +1,4 @@
-# Monitor Scan en DM-32UV
+# Frequency Scan en DM-32UV
 
 Utiliza el sintonizador FD6818 y su lectura RSSI (0x67) en la frecuencia actual; en FM comercial usa el estado y el audio del receptor de radiodifusión. El barrido sigue un raster inclusivo y salta directamente cualquier hueco de la tabla RX. **Band → All RX bands** incluye las bandas de solo recepción: con **RX past bands** en **On**, el DM-32UV ofrece **16–1120 MHz**. Los límites admiten nueve dígitos para frecuencias por encima de 1 GHz. La extensión por encima de 740 MHz sigue pendiente de mediciones de sensibilidad y enganche. El umbral es intensidad de señal, en dBm. Una lectura fuerte puede venir de un repetidor lejano o de un canal adyacente. El equipo no estima distancia ni detecta instantáneamente la frecuencia de una transmisión.
 

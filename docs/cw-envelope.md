@@ -1,6 +1,6 @@
 # Morse en el DM-32UV
 
-`CONFIG_CW` habilita un lector experimental de Morse por envolvente RF y una práctica local. Está desactivado por defecto. La herramienta no añade modos a los registros de canal del codeplug. La función de envío sobre FM es experimental y requiere comprobación en un DM32 físico.
+`CONFIG_CW` habilita un lector experimental de Morse por envolvente RF y una práctica local. Está incluido en los perfiles estándar; `--without cw` permite omitirlo. La herramienta no añade modos a los registros de canal del codeplug. La función de envío sobre FM es experimental y requiere comprobación en un DM32 físico.
 
 ## Recepción
 

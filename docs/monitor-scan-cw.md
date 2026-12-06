@@ -1,4 +1,4 @@
-# Monitor Scan y Morse en el DM-32UV
+# Frequency Scan y Morse en el DM-32UV
 
 ## Qué permite la placa
 
@@ -39,18 +39,20 @@ adyacentes en una carga de 50 Ω.
 
 ## Instalación y compilación
 
-En **Custom Modes** del flasher elige **Monitor Scan**, **CW** o ambos.
-La release incluye esas combinaciones con los modos digitales de Full,
-Multimode y DMR + FM. El flasher ofrece compilar localmente las demás
-combinaciones. Los tres perfiles estándar dejan ambos módulos apagados.
+Los perfiles estándar **Full**, **Multimode** y **DMR + FM** incluyen
+**Frequency Scan** (antes **Monitor Scan**) y **Morse**. Las combinaciones
+publicadas de modos digitales también los incluyen. **Custom Modes**
+permite omitir cualquiera de los dos; las variantes antiguas con el sufijo
+de una sola herramienta conservan esa selección explícita.
 
 ```sh
 python3 tools/build_current.py --monitor-cw-tests-only
-python3 tools/build_current.py --tree build/monitor-cw --with monitor-scan --with cw
+python3 tools/build_current.py --tree build/monitor-cw
+python3 tools/build_current.py --without monitor-scan --without cw
 ```
 
-`MONITOR_SCAN` y `CW` son opciones independientes. Los perfiles Full,
-Multimode y DMR + FM las dejan desactivadas por defecto. El manifiesto
+`MONITOR_SCAN` y `CW` son opciones independientes y vienen activadas por
+defecto. Las opciones `--with monitor-scan` y `--with cw` siguen siendo válidas. El manifiesto
 declara qué módulos conoce la compilación y cuáles trae habilitados.
 Monitor Scan y la práctica Morse usan ajustes de sesión. Los canales que se
 guardan usan los tipos y el indicador RX Only del codeplug existente.
