@@ -176,9 +176,14 @@ como canal RX Only. Desde el VFO, abre el menú rápido y pulsa **#** para
 abrir **Señales → Escaneo cercano**. Selecciona **Digital** para buscar DMR,
 NXDN, YSF y los demás modos digitales habilitados en la compilación.
 
-La herramienta Morse decodifica pulsos de la envolvente RF y permite
-practicar en el altavoz con texto, CQ, el indicativo y 73, además del envío
-explícito de tonos Morse por FM. **Full, Multimode y DMR + FM incluyen ambas
+La herramienta Morse decodifica tonos sobre una portadora FM continua con
+**RX source → FM audio** (**Entrada RX → Audio FM**), la fuente predeterminada.
+Acepta tonos de **400 a 1000 Hz**; ajusta **Speed** (**Velocidad**) al transmisor,
+entre **5 y 40 WPM**. La velocidad no se detecta automáticamente. Elige
+**RF envelope** (**Envolvente RF**) para una portadora que se encienda y apague
+con los puntos y rayas. También permite practicar en el altavoz con texto,
+CQ, el indicativo y 73, además del envío explícito de tonos Morse por FM.
+**Full, Multimode y DMR + FM incluyen ambas
 herramientas**, accesibles desde **Herramientas** y **Rápido → Señales**.
 También aparecen al buscarlas por nombre en la pantalla de inicio.
 Los perfiles de combinación de modos digitales incluyen ambas; Custom Modes
@@ -188,8 +193,10 @@ Frequency Scan busca por pasos y por intensidad RSSI, mantiene una señal
 para escucharla y permite guardarla. La frecuencia mostrada es la sintonía
 del receptor: no es un contador instantáneo de banda ancha ni un medidor de
 distancia. Una banda estrecha reduce el tiempo para volver a cada frecuencia.
-Morse por envolvente no decodifica el tono de una portadora FM constante.
-Consulta [configuración, validación y límites de RF](docs/monitor-scan-cw.md).
+La fuente de audio y la de envolvente se seleccionan de forma explícita.
+La corrección no se ha probado en un DM-32UV físico. Consulta el
+[procedimiento para recibir Morse](docs/cw-envelope.md) y la
+[configuración, validación y límites de RF](docs/monitor-scan-cw.md).
 
 Menús generados por el simulador del firmware:
 

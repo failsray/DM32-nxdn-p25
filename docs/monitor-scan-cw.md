@@ -23,15 +23,25 @@ CW. Los valores conocidos de unos registros del FD6818 coinciden con
 el BK4819. El resto, incluido su posible modo SSB, requiere evidencia
 independiente.
 
-Morse experimental usa las transiciones de la envolvente RSSI para reconocer
-marcas y espacios. Su selectividad parte del filtro de RF probado para FM
-estrecha. Un decodificador de envolvente tiene dificultades con interferencia,
-desvanecimiento y estaciones simultáneas dentro del filtro. La preescucha y
-la práctica Morse usan el altavoz. El ID Morse de SFR ya existente emite
-un tono modulado en FM. El código de SFR no establece una ruta de
-portadora A1A. El control del PLL y del PA para A1A requiere verificar un
-portador sin modulación y medir la forma de sus flancos y sus emisiones
-adyacentes en una carga de 50 Ω.
+La herramienta Morse usa **RX source → FM audio** (**Entrada RX → Audio FM**)
+por defecto para reconocer tonos de **400 a 1000 Hz** sobre una portadora
+FM continua. Reutiliza la captura de audio demodulado a 8 kHz y mide los
+intervalos con el reloj de las muestras. **Speed** (**Velocidad**) debe coincidir
+con el transmisor, entre **5 y 40 WPM**; no se detecta automáticamente.
+**RF envelope** (**Envolvente RF**) conserva la detección de marcas y espacios
+a partir de transiciones RSSI cuando se pulsa la portadora misma. La fuente
+se elige explícitamente. Frequency Scan conserva su clasificador de envolvente;
+para leer los tonos FM, abre la herramienta Morse en la frecuencia seleccionada.
+
+La recepción por envolvente tiene dificultades con interferencia,
+desvanecimiento y estaciones simultáneas dentro del filtro de FM. El detector
+de audio tampoco añade SSB, BFO ni un filtro de RF CW. La preescucha y la
+práctica usan el altavoz. El envío de Morse y el ID de SFR emplean tonos
+modulados en FM. El código de SFR no establece una ruta de transmisión A1A.
+El control del PLL y del PA para A1A requiere verificar una portadora sin
+modulación y medir la forma de sus flancos y emisiones adyacentes en una
+carga de 50 Ω. La sensibilidad y el funcionamiento de esta corrección con
+señales reales siguen pendientes de pruebas físicas.
 
 - [Hardware DM-32UV de RadioFoundry](https://radiofoundry.org/docs/spec/hardware-dm32)
 - [HR_C7000, referencia del módem fijada en la compilación](https://github.com/RadioFoundry/RadioFoundry/blob/e89121e97a314f0ddd0475f848713ba10710d7db/docs/spec/modem-hrc7000.md)
@@ -95,6 +105,9 @@ con un canal activo y varios vacíos. Mide tiempo hasta sintonía, tiempo
 hasta decodificación y falsos positivos para varias intensidades. Durante
 pausa y escucha, comprueba que PTT y los productores automáticos de TX
 permanezcan inhibidos. Al salir compara frecuencia, modo y estado de la
-pantalla con los valores anteriores. Para Morse por envolvente, usa
-una portadora pulsada a distintas velocidades y repite con una señal
-adyacente. Estas mediciones no se han ejecutado en un DM32 físico.
+pantalla con los valores anteriores. Para Morse en **FM audio**, usa una
+portadora FM continua con tonos de 400 a 1000 Hz y ajusta la misma velocidad
+en ambos radios; comprueba el texto, los huecos y la recuperación tras detener
+la lectura. Para **RF envelope**, usa una portadora pulsada a distintas
+velocidades y repite con una señal adyacente. Estas mediciones de la corrección
+no se han ejecutado en un DM-32UV físico.
