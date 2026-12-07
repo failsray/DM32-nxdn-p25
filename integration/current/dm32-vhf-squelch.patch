@@ -1,0 +1,128 @@
+diff --git a/docs/spec/hardware-dm32.md b/docs/spec/hardware-dm32.md
+index c4a8d53..9336669 100644
+--- a/docs/spec/hardware-dm32.md
++++ b/docs/spec/hardware-dm32.md
+@@ -777,11 +777,11 @@ Checked on the radio by hand (2026-10-30): 10 ppm moved the carrier 4400 Hz, as
+ | Tone generator 1 | 0x71 | tone in Hz × 10 (1750 Hz burst) |
+ | CSS status | 0x0C | b10 CTCSS detected; b14 DCS normal, b15 DCS inverted. Polled; nothing to clear. The datasheet puts the same results in 0x60 |
+ 
+-For normal VHF and UHF FM, the DM-32UV maps raw noise references 52 and 43 respectively to 68 on the core
+-squelch scale. The reference stays above the level-1 close line. Readings decrease by two scale units for every raw
+-unit of quieting, so weak FM can open even at the default level. Extended frequencies use the shared FD6818 mapping.
+-The raw readings remain available to diagnostics. Verify the opening and return to idle on both RF sections. See
+-[radio-features.md](radio-features.md) 3.5 for the shared squelch and tone rules.
++VHF FM uses the shared FD6818 noise scale. At squelch level 2 it opens below raw noise 36 and closes at raw
++noise 39 or above, subject to the shared close timing and receive tone. The UHF FM mapping uses raw noise 43
++as its reference, which maps to 68 on the core scale, with two scale units for each raw unit of quieting.
++Extended frequencies use the shared scale. Raw noise readings remain available to diagnostics.
++See [radio-features.md](radio-features.md) 3.5 for the shared squelch and tone rules.
+ 
+ Receive sequences, in the radio's own order. CTCSS: 0x07 = the tone word, 0x07 = 0x21CE, 0x52, then 0x51. DCS: 0x07 =
+ 0x0AD7 first, the two 0x08 halves, then 0x51. Off: 0x07 = 0x0470, 0x07 = 0x21CE, 0x51 = 0.
+diff --git a/drivers/rf/fd6818/fd6818.h b/drivers/rf/fd6818/fd6818.h
+index 273588c..4595cf6 100644
+--- a/drivers/rf/fd6818/fd6818.h
++++ b/drivers/rf/fd6818/fd6818.h
+@@ -171,25 +171,14 @@ static inline uint8_t fd6818_noise_plus(uint16_t r65, uint8_t offset)
+ }
+ static inline uint8_t fd6818_noise(uint16_t r65) { return fd6818_noise_plus(r65, FD6818_NOISE_OFFSET); }
+ 
+-// Normalize the two normal FM bands to the core's squelch levels. The no-signal reference maps to 68, above
+-// the level-1 close line. A quieter reading gains two core units for each raw unit below that reference.
++// Keep the UHF weak-signal adjustment. On VHF use the standard FD6818 scale so idle noise cannot cross
++// the more permissive opening threshold introduced by the old VHF curve.
+ static inline uint8_t fd6818_dm32_fm_noise(uint16_t r65, uint32_t hz)
+ {
+-	int floor;
+-	if (hz >= 136000000u && hz <= 174000000u) {
+-		unsigned raw = r65 & 0xFFu;
+-		// At level 9 the stock-scale threshold is raw 15 (40 minus 25).
+-		// Join that point to the measured weak VHF carrier (raw 42 maps to 48).
+-		if (raw <= 15u)
+-			return fd6818_noise(r65);
+-		if (raw < 42u)
+-			return (uint8_t)(40u + (raw - 15u) * 8u / 27u);
+-		floor = 52;
+-	} else if (hz >= 400000000u && hz <= 480000000u)
+-		floor = 43;	// conservative UHF idle reference
+-	else
++	if (hz < 400000000u || hz > 480000000u)
+ 		return fd6818_noise(r65);
+-	int noise = 68 + 2 * ((int)(r65 & 0xFFu) - floor);
++
++	int noise = 68 + 2 * ((int)(r65 & 0xFFu) - 43);
+ 	return (uint8_t)(noise < 0 ? 0 : noise > UINT8_MAX ? UINT8_MAX : noise);
+ }
+ 
+diff --git a/tests/host/fd6818Test.c b/tests/host/fd6818Test.c
+index ace0035..eaae7a6 100644
+--- a/tests/host/fd6818Test.c
++++ b/tests/host/fd6818Test.c
+@@ -196,7 +196,7 @@ static void test_helpers(void)
+ 	// the measured floor (43) stays shut at the loosest squelch level (opens below 64), a strong carrier (8) opens the
+ 	// tightest (below 40): core/radio/radio_sm.h RADIO_SQL_*
+ 	CHECK(fd6818_noise(43) >= 64 && fd6818_noise(8) < 40);
+-	CHECK(fd6818_dm32_fm_noise(0xAB2A, 146520000u) == 48);	// raw 42 now opens level 5 on VHF
++	CHECK(fd6818_dm32_fm_noise(0xAB2A, 146520000u) == fd6818_noise(42));	// VHF uses the shared scale
+ 	CHECK(fd6818_dm32_fm_noise(34, 446000000u) == 50);	// a weaker UHF signal still opens level 5
+ 	CHECK(fd6818_dm32_fm_noise(52, 146520000u) > 67);
+ 	CHECK(fd6818_dm32_fm_noise(43, 446000000u) > 67);		// both idle readings keep level 1 closed
+diff --git a/tests/host/radioCoreTest.c b/tests/host/radioCoreTest.c
+index 44c4535..018a2b9 100644
+--- a/tests/host/radioCoreTest.c
++++ b/tests/host/radioCoreTest.c
+@@ -1443,26 +1443,43 @@ static void test_fm_squelch_level_one_margin(void)
+ 
+ static void test_dm32_fm_squelch(void)
+ {
+-	CHECK(fd6818_dm32_fm_noise(14, 146520000u) < radio_sm_squelch_open_below(9));
+-	CHECK(fd6818_dm32_fm_noise(37, 146520000u) >= radio_sm_squelch_open_below(9));
+-	static const struct { uint32_t hz; uint8_t signal, idle; } cases[] = {
+-		{ 146520000u, 42, 52 }, { 446000000u, 34, 43 },
++	const uint32_t vhf = 146520000u;
++	static const struct { uint8_t level, carrier, fade, idle; } cases[] = {
++		{ 2, 35, 37, 42 }, { 7, 20, 22, 34 },
+ 	};
+ 	for (unsigned i = 0; i < sizeof(cases) / sizeof(cases[0]); i++) {
+ 		setup_codeplug();
+-		chans[1].rx_hz = chans[1].tx_hz = cases[i].hz;
++		chans[1].rx_hz = chans[1].tx_hz = vhf;
+ 		start();
+-		rx_signal(fd6818_dm32_fm_noise(cases[i].idle, cases[i].hz), true);
+-		poll_for(RADIO_POLL_MS);
++		req(RREQ_SQUELCH, cases[i].level - sm.view.squelch);
++		CHECK(sm.view.squelch == cases[i].level);
++
++		rx_signal(fd6818_dm32_fm_noise(cases[i].idle, vhf), true);
++		poll_for(RADIO_SQL_CLOSE_POLLS * RADIO_POLL_MS);
+ 		CHECK(sm.view.state == RS_IDLE && !hw.audio);
+-		CHECK(fd6818_noise(cases[i].signal) >= radio_sm_squelch_open_below(sm.view.squelch));
+-		rx_signal(fd6818_dm32_fm_noise(cases[i].signal, cases[i].hz), true);
++
++		rx_signal(fd6818_dm32_fm_noise(cases[i].carrier, vhf), true);
+ 		poll_for(RADIO_POLL_MS);
+-		CHECK(sm.view.squelch == RADIO_SQUELCH_DEFAULT && sm.view.state == RS_RX && hw.audio);
+-		rx_signal(fd6818_dm32_fm_noise(cases[i].idle, cases[i].hz), true);
++		CHECK(sm.view.state == RS_RX && hw.audio);
++		rx_signal(fd6818_dm32_fm_noise(cases[i].fade, vhf), true);
++		poll_for(RADIO_SQL_CLOSE_POLLS * RADIO_POLL_MS);
++		CHECK(sm.view.state == RS_RX && hw.audio);
++
++		rx_signal(fd6818_dm32_fm_noise(cases[i].idle, vhf), true);
+ 		poll_for(RADIO_SQL_CLOSE_POLLS * RADIO_POLL_MS);
+ 		CHECK(sm.view.state == RS_IDLE && !hw.audio);
+ 	}
++
++	const uint32_t uhf = 446000000u;
++	setup_codeplug();
++	chans[1].rx_hz = chans[1].tx_hz = uhf;
++	start();
++	rx_signal(fd6818_dm32_fm_noise(34, uhf), true);
++	poll_for(RADIO_POLL_MS);
++	CHECK(sm.view.squelch == RADIO_SQUELCH_DEFAULT && sm.view.state == RS_RX && hw.audio);
++	rx_signal(fd6818_dm32_fm_noise(43, uhf), true);
++	poll_for(RADIO_SQL_CLOSE_POLLS * RADIO_POLL_MS);
++	CHECK(sm.view.state == RS_IDLE && !hw.audio);
+ 	setup_codeplug();
+ }
+ 
