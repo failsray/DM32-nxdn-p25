@@ -32,6 +32,8 @@ diagnosing a trunking or channel-plan problem.
 
 Both radios must use the same seed and key ID. A scrambled memory with a missing key refuses PTT. The scrambler is for conventional voice. AES-256 and Type-C channels retain their existing settings.
 
+For interoperability checks, Debug Link **view nxdn** reports `nxdn.rx_cipher` and `nxdn.rx_key_id` after decoding the call's signaling. Cipher 1 means 15-bit Scrambler, 2 means DES and 3 means AES. These fields identify the on-air settings without exposing key material.
+
 CSVs carry the rate, key ID and **NXDN Scrambler TX**, while the base **RX Only** column is set for compatibility with older editors. CSVs and shared zones omit the seed. Use a private backup to retain keys.
 
 ### NXDN Type-C reception
