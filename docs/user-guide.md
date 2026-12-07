@@ -228,6 +228,10 @@ hear a valid signal. Report it with the radio's version, mode and frequency.
 Group calls on the channel's talkgroup play, and so do all calls with Hear All Groups. The radio goes to the voice
 channel and comes back to the control channel after the call.
 
+In **RX Only**, Motorola Phase 1 patched calls also follow their assigned voice channel. **Hear All Groups** can
+follow the grant as soon as it is heard. With a selective channel, the control channel must first announce a
+patch that includes the selected talkgroup or a member of the RX group list.
+
 Select **P25 Trunk** in the channel editor or the VFO mode cycle (**\* → 4**). The channel editor includes **WACN** (five hex digits) and **System ID** (three hex digits). Like NAC entry, number keys enter digits and the knob/arrow keys cycle the last digit through A–F. Zero accepts any system for receive.
 
 Trunk TX starts disabled, including on existing channels. To enable it, enter the system's nonzero WACN/System ID, assigned unit ID and talkgroup, then enable **Trunk TX** in the channel editor or web CPS. The switch clears RX-only; disabling it restores RX-only. The release includes experimental trunk TX support, but hardware timing and interoperability remain unverified. AES trunk TX is unavailable.

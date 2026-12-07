@@ -159,7 +159,7 @@ jobs:
           make -C build/current/tests/host cpsSim gfxSplashTest
           (cd build/current/tests/host && ./gfxSplashTest)
           build/current/tests/host/cpsSim --populate --dump "$RFOUNDRY_SITE_FIXTURES/codeplug_sim.bin" </dev/null
-          node --test build/current/site/tests/{modes,csv,channel-aes,bootimage,p25-lists}.test.mjs
+          node --test build/current/site/tests/{modes,editor,csv,channel-aes,bootimage,p25-lists,protected-backup}.test.mjs
 
       - name: Check the P25 and NXDN bench tools
         run: |
